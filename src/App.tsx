@@ -18,8 +18,6 @@ import {
   Sparkles,
   ArrowRight,
   Lock,
-  Menu,
-  X,
   Mail,
   Phone,
   MapPin,
@@ -49,6 +47,7 @@ import {
 import LandingPage from './components/LandingPage';
 import AdminPanel from './components/AdminPanel';
 import UssdPrompt from './components/UssdPrompt';
+import NotificationsPage from './components/NotificationsPage';
 
 import { useAuth } from './hooks/useAuth';
 import { ApiError } from './api/client';
@@ -185,9 +184,8 @@ export default function App() {
   const [ussdCallback, setUssdCallback] = useState<(record: FinancialRecord | null) => void>(() => {});
 
   // App UI state
-  const [landlordActiveTab, setLandlordActiveTab] = useState<'units' | 'cash' | 'tickets' | 'billing'>('units');
-  const [tenantActiveTab, setTenantActiveTab] = useState<'rent' | 'history' | 'ticket'>('rent');
-  const [navigatorOpen, setNavigatorOpen] = useState(false);
+  const [landlordActiveTab, setLandlordActiveTab] = useState<'registration' | 'payments' | 'receipts' | 'maintenance' | 'notifications' | 'billing'>('registration');
+  const [tenantActiveTab, setTenantActiveTab] = useState<'payments' | 'registration' | 'receipts' | 'maintenance' | 'notifications'>('payments');
 
   // Push notifications permission state
   const [notificationPermission, setNotificationPermission] = useState<'prompt' | 'granted' | 'denied'>('prompt');
@@ -1100,6 +1098,23 @@ export default function App() {
 
   const totalUnsyncedItems = offlinePayments.length + offlineComplaints.length;
 
+  const dashboardNavigation = currentUser?.role === 'landlord'
+    ? [
+        { key: 'registration', label: 'Registration', active: landlordActiveTab === 'registration', select: () => setLandlordActiveTab('registration') },
+        { key: 'payments', label: 'Payments', active: landlordActiveTab === 'payments', select: () => setLandlordActiveTab('payments') },
+        { key: 'receipts', label: 'Receipts', active: landlordActiveTab === 'receipts', select: () => setLandlordActiveTab('receipts') },
+        { key: 'notifications', label: 'Notifications', active: landlordActiveTab === 'notifications', select: () => setLandlordActiveTab('notifications') },
+        { key: 'maintenance', label: 'Maintenance', active: landlordActiveTab === 'maintenance', select: () => setLandlordActiveTab('maintenance') },
+        { key: 'billing', label: 'Subscription & billing', active: landlordActiveTab === 'billing', select: () => setLandlordActiveTab('billing') },
+      ]
+    : [
+        { key: 'payments', label: 'Payments', active: tenantActiveTab === 'payments', select: () => setTenantActiveTab('payments') },
+        { key: 'registration', label: 'Registration', active: tenantActiveTab === 'registration', select: () => setTenantActiveTab('registration') },
+        { key: 'receipts', label: 'Receipts', active: tenantActiveTab === 'receipts', select: () => setTenantActiveTab('receipts') },
+        { key: 'notifications', label: 'Notifications', active: tenantActiveTab === 'notifications', select: () => setTenantActiveTab('notifications') },
+        { key: 'maintenance', label: 'Maintenance', active: tenantActiveTab === 'maintenance', select: () => setTenantActiveTab('maintenance') },
+      ];
+
   // Show a minimal splash while the stored token (if any) is verified
   if (isLoadingSession) {
     return (
@@ -1516,43 +1531,28 @@ export default function App() {
           )}
 
           {currentUser && activeView !== 'landing' && activeView !== 'admin' && (
-            <div className="relative mb-4 flex justify-end">
-              <button
-                type="button"
-                onClick={() => setNavigatorOpen(value => !value)}
-                className="inline-flex items-center gap-2 rounded-xl border border-white/10 bg-[#121217] px-3 py-2 text-xs font-bold text-white"
-                aria-expanded={navigatorOpen}
-                aria-label="Open navigation menu"
-              >
-                {navigatorOpen ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
-                Menu
-              </button>
-              {navigatorOpen && (
-                <div className="absolute right-0 top-12 z-50 w-56 rounded-2xl border border-white/10 bg-[#121217] p-2 shadow-2xl">
-                  <p className="px-3 py-2 text-[10px] font-black uppercase tracking-widest text-neutral-500">Navigate</p>
-                  {(currentUser.role === 'landlord'
-                    ? [['units', 'Rental units'], ['cash', 'Payments & receipts'], ['tickets', 'Maintenance'], ['billing', 'Notifications']]
-                    : [['rent', 'Make a payment'], ['history', 'Payment history & receipts'], ['ticket', 'Maintenance & feedback']]
-                  ).map(([key, label]) => (
-                    <button
-                      key={key}
-                      type="button"
-                      onClick={() => {
-                        if (currentUser.role === 'landlord') setLandlordActiveTab(key as typeof landlordActiveTab);
-                        else setTenantActiveTab(key as typeof tenantActiveTab);
-                        setNavigatorOpen(false);
-                      }}
-                      className="block w-full rounded-lg px-3 py-2 text-left text-xs font-semibold text-neutral-300 hover:bg-indigo-500/15 hover:text-white"
-                    >
-                      {label}
-                    </button>
-                  ))}
-                </div>
-              )}
-            </div>
-            <div className="mb-6">
-              <FeedbackSection />
-            </div>
+           <>
+             <nav aria-label="Dashboard pages" className="mb-4 flex gap-2 overflow-x-auto rounded-xl border border-white/5 bg-[#121217] p-2">
+               {dashboardNavigation.map(item => (
+                 <button
+                   key={item.key}
+                   type="button"
+                   onClick={item.select}
+                   aria-current={item.active ? 'page' : undefined}
+                   className={`shrink-0 rounded-lg px-3 py-2 text-xs font-bold transition-colors ${
+                     item.active
+                       ? 'bg-indigo-500/20 text-indigo-200 ring-1 ring-inset ring-indigo-400/30'
+                       : 'text-neutral-400 hover:bg-white/5 hover:text-white'
+                   }`}
+                 >
+                   {item.label}
+                 </button>
+               ))}
+             </nav>
+             <div className="mb-6">
+               <FeedbackSection />
+             </div>
+           </>
           )}
 
           {activeView === 'landlord' && (
@@ -1597,7 +1597,7 @@ export default function App() {
                 </div>
 
                 {/* Payment Settings — landlord connects their personal Paystack secret key */}
-                <div className="p-4 rounded-xl bg-gradient-to-br from-[#14141C] to-[#121217] border border-indigo-500/20 space-y-3">
+                <div className={`${landlordActiveTab === 'payments' ? '' : 'hidden'} p-4 rounded-xl bg-gradient-to-br from-[#14141C] to-[#121217] border border-indigo-500/20 space-y-3`}>
                   <div className="flex items-start justify-between gap-3">
                     <div>
                       <span className="text-[10px] font-black uppercase text-indigo-400 tracking-wider font-mono flex items-center gap-1.5">
@@ -1676,7 +1676,7 @@ export default function App() {
 
                 {/* Platform Billing — subscription / SMS fees go to Nyumba Smart's */}
                 {/* PAYSTACK_PLATFORM_SECRET_KEY account, not the landlord's key. */}
-                {(() => {
+                {landlordActiveTab === 'billing' && (() => {
                   const sub = calculateLandlordSubscription(landlordProperties.length);
                   const hasSubDue = sub.price > 0;
                   const hasSmsDue = smsMessageBill > 0;
@@ -1746,10 +1746,72 @@ export default function App() {
                 })()}
 
                 {/* Landlord Two Column Operations Area */}
+                {landlordActiveTab === 'payments' && (
+                  <section className="space-y-3 rounded-xl border border-white/5 bg-[#121217] p-4">
+                    <div className="flex flex-wrap items-start justify-between gap-3">
+                      <div>
+                        <h3 className="text-sm font-black text-white">Rent payments</h3>
+                        <p className="mt-1 text-xs text-neutral-500">Track unit payment status and follow up on unpaid rent.</p>
+                      </div>
+                      <div className="flex gap-2 text-[10px] font-bold">
+                        <span className="rounded-full bg-emerald-500/10 px-2.5 py-1 text-emerald-300">
+                          Paid {landlordProperties.filter(property => property.status === 'Paid').length}
+                        </span>
+                        <span className="rounded-full bg-amber-500/10 px-2.5 py-1 text-amber-300">
+                          Due {landlordProperties.filter(property => property.status !== 'Paid').length}
+                        </span>
+                      </div>
+                    </div>
+                    {landlordProperties.length === 0 ? (
+                      <p className="rounded-lg border border-white/5 bg-[#111116] p-6 text-center text-xs text-neutral-500">
+                        Register a rental unit before managing rent payments.
+                      </p>
+                    ) : (
+                      <div className="space-y-2">
+                        {landlordProperties.map(property => (
+                          <article key={property.id} className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-white/5 bg-[#111116] p-3">
+                            <div className="min-w-0">
+                              <p className="truncate text-xs font-bold text-white">{property.name}</p>
+                              <p className="mt-1 text-[10px] text-neutral-500">
+                                {property.tenantName} · Shs {property.monthlyRent.toLocaleString()} / month
+                              </p>
+                            </div>
+                            <div className="flex items-center gap-2">
+                              <span className={`rounded-full px-2 py-1 text-[10px] font-bold ${
+                                property.status === 'Paid' ? 'bg-emerald-500/10 text-emerald-300' : 'bg-amber-500/10 text-amber-300'
+                              }`}>
+                                {property.status}
+                              </span>
+                              {property.status !== 'Paid' && (
+                                <>
+                                  <button
+                                    type="button"
+                                    onClick={() => handleLandlordNudgeTenant(property.id, property.tenantName, property.monthlyRent)}
+                                    className="rounded-lg border border-white/10 px-2.5 py-1.5 text-[10px] font-semibold text-neutral-300 hover:bg-white/5"
+                                  >
+                                    Send reminder
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => handleLandlordSettleManualRent(property)}
+                                    className="rounded-lg bg-emerald-500/10 px-2.5 py-1.5 text-[10px] font-semibold text-emerald-300 hover:bg-emerald-500/20"
+                                  >
+                                    Record payment
+                                  </button>
+                                </>
+                              )}
+                            </div>
+                          </article>
+                        ))}
+                      </div>
+                    )}
+                  </section>
+                )}
+
                 <div className="grid grid-cols-1 xl:grid-cols-2 gap-5">
                   
                   {/* Left Column: Properties Management Desk */}
-                  <div className={`space-y-4 ${landlordActiveTab === 'units' ? '' : 'hidden'}`}>
+                  <div className={`space-y-4 ${landlordActiveTab === 'registration' ? '' : 'hidden'}`}>
                     
                     {/* Register room unit form */}
                     <form onSubmit={handleLandlordCreateProperty} className="p-4 rounded-xl bg-[#121217] border border-white/5 space-y-3">
@@ -1916,10 +1978,10 @@ export default function App() {
                   </div>
 
                   {/* Right Column: Complaints Desk & Finance Ledger */}
-                  <div className={`space-y-4 ${landlordActiveTab === 'units' ? 'hidden' : ''}`}>
+                  <div className={`space-y-4 ${landlordActiveTab === 'receipts' || landlordActiveTab === 'maintenance' ? '' : 'hidden'}`}>
                     
                     {/* Landlord's Actionable Complaints List */}
-                    <div className="space-y-2">
+                    <div className={`${landlordActiveTab === 'maintenance' ? '' : 'hidden'} space-y-2`}>
                       <span className="text-[10px] text-amber-400 uppercase block tracking-wider font-extrabold font-mono">Tenant Maintenance & Repair Requests ({landlordRepairTickets.length})</span>
                       <div className="space-y-2 max-h-[210px] overflow-y-auto pr-1">
                         {landlordRepairTickets.length === 0 ? (
@@ -1961,8 +2023,8 @@ export default function App() {
                     </div>
 
                     {/* Rent Collections Records Ledger */}
-                    <div className="space-y-2">
-                      <span className="text-[10px] text-emerald-400 uppercase block tracking-wider font-extrabold font-mono">Rent Collections Transactions Ledger</span>
+                    <div className={`${landlordActiveTab === 'receipts' ? '' : 'hidden'} space-y-2`}>
+                      <span className="text-[10px] text-emerald-400 uppercase block tracking-wider font-extrabold font-mono">Payment Receipts</span>
                       <div className="space-y-2 max-h-[210px] overflow-y-auto pr-1">
                         {landlordFinanceLogs.length === 0 ? (
                           <span className="text-xs text-neutral-600 block py-6 text-center bg-[#111116] border border-white/5 rounded-xl italic">No transactions registered in your ledger yet.</span>
@@ -1994,6 +2056,12 @@ export default function App() {
                 </div>
 
               </div>
+            </div>
+          )}
+
+          {activeView === 'landlord' && landlordActiveTab === 'notifications' && (
+            <div className="px-4 sm:px-6 lg:px-8 pb-6">
+              <NotificationsPage />
             </div>
           )}
 
@@ -2036,11 +2104,92 @@ export default function App() {
                   </div>
                 </div>
 
+                {tenantActiveTab === 'registration' && (
+                  <section className="space-y-4 rounded-xl border border-white/5 bg-[#121217] p-4">
+                    <div className="border-b border-white/5 pb-3">
+                      <h3 className="text-sm font-black text-white">Registration details</h3>
+                      <p className="mt-1 text-xs text-neutral-500">Your account and linked rental registration.</p>
+                    </div>
+                    <dl className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                      <div className="rounded-lg border border-white/5 bg-[#111116] p-3">
+                        <dt className="text-[10px] font-bold uppercase tracking-wider text-neutral-500">Tenant name</dt>
+                        <dd className="mt-1 text-xs font-semibold text-white">{currentUser?.name || 'Not provided'}</dd>
+                      </div>
+                      <div className="rounded-lg border border-white/5 bg-[#111116] p-3">
+                        <dt className="text-[10px] font-bold uppercase tracking-wider text-neutral-500">Email</dt>
+                        <dd className="mt-1 break-all text-xs font-semibold text-white">{currentUser?.email || 'Not provided'}</dd>
+                      </div>
+                      <div className="rounded-lg border border-white/5 bg-[#111116] p-3">
+                        <dt className="text-[10px] font-bold uppercase tracking-wider text-neutral-500">Phone</dt>
+                        <dd className="mt-1 text-xs font-semibold text-white">{currentUser?.phone || 'Not provided'}</dd>
+                      </div>
+                      <div className="rounded-lg border border-white/5 bg-[#111116] p-3">
+                        <dt className="text-[10px] font-bold uppercase tracking-wider text-neutral-500">Registration status</dt>
+                        <dd className={`mt-1 text-xs font-semibold ${tenantRentedProperty ? 'text-emerald-300' : 'text-amber-300'}`}>
+                          {tenantRentedProperty ? 'Connected to a rental unit' : 'No rental unit linked'}
+                        </dd>
+                      </div>
+                      {tenantRentedProperty && (
+                        <>
+                          <div className="rounded-lg border border-white/5 bg-[#111116] p-3">
+                            <dt className="text-[10px] font-bold uppercase tracking-wider text-neutral-500">Rental unit</dt>
+                            <dd className="mt-1 text-xs font-semibold text-white">{tenantRentedProperty.name}</dd>
+                          </div>
+                          <div className="rounded-lg border border-white/5 bg-[#111116] p-3">
+                            <dt className="text-[10px] font-bold uppercase tracking-wider text-neutral-500">Unit address</dt>
+                            <dd className="mt-1 text-xs font-semibold text-white">{tenantRentedProperty.address}</dd>
+                          </div>
+                        </>
+                      )}
+                    </dl>
+                    {!tenantRentedProperty && (
+                      <p className="rounded-lg border border-amber-500/15 bg-amber-500/5 p-3 text-xs text-amber-200">
+                        Ask your landlord for a unit registration code, then sign up again using that code to link your account.
+                      </p>
+                    )}
+                  </section>
+                )}
+
+                {tenantActiveTab === 'receipts' && (
+                  <section className="space-y-4 rounded-xl bg-[#121217] border border-white/5 p-4">
+                    <div className="flex items-center justify-between border-b border-white/5 pb-3">
+                      <div>
+                        <span className="text-[10px] text-indigo-400 uppercase tracking-widest font-black font-mono block">Payment receipts</span>
+                        <p className="text-xs text-neutral-500 mt-1">Your completed and pending rent transaction receipts.</p>
+                      </div>
+                      <Receipt className="h-5 w-5 text-indigo-400" />
+                    </div>
+                    <div className="space-y-2">
+                      {tenantFinanceLogs.length === 0 ? (
+                        <p className="rounded-lg border border-white/5 bg-[#111116] p-6 text-center text-xs text-neutral-500">No payment records yet.</p>
+                      ) : (
+                        tenantFinanceLogs.map(log => (
+                          <button
+                            key={log.id}
+                            type="button"
+                            onClick={() => setReceiptOverlayItem(log)}
+                            className="flex w-full items-center justify-between rounded-lg border border-white/5 bg-[#111116] p-3 text-left hover:border-indigo-400/40"
+                          >
+                            <span>
+                              <span className="block text-xs font-semibold text-white">{log.propertyName}</span>
+                              <span className="block text-[10px] text-neutral-500">{log.date} · {log.provider}</span>
+                            </span>
+                            <span className="text-right">
+                              <span className="block text-sm font-black text-emerald-400">Shs {log.amount.toLocaleString()}</span>
+                              <span className="block text-[10px] text-neutral-500">{log.status}</span>
+                            </span>
+                          </button>
+                        ))
+                      )}
+                    </div>
+                  </section>
+                )}
+
                 {/* Tenant Operation Splits */}
-                <div className="grid grid-cols-1 xl:grid-cols-2 gap-5">
+                <div className={`grid grid-cols-1 xl:grid-cols-2 gap-5 ${tenantActiveTab === 'payments' || tenantActiveTab === 'maintenance' ? '' : 'hidden'}`}>
                   
                   {/* Left Column: Digital Checkout Billing Kiosk */}
-                  <div className={`space-y-4 ${tenantActiveTab === 'ticket' ? 'hidden' : ''}`}>
+                  <div className={`space-y-4 ${tenantActiveTab === 'payments' ? '' : 'hidden'}`}>
                     
                     {tenantRentedProperty && (
                       <div className="p-4 rounded-xl bg-gradient-to-br from-[#1E1914] to-[#121217] border border-amber-500/10 space-y-3">
@@ -2162,7 +2311,7 @@ export default function App() {
                   </section>
 
                   {/* Right Column: Complaints Desk Form & History */}
-                  <div className={`space-y-4 ${tenantActiveTab === 'ticket' ? '' : 'hidden'}`}>
+                  <div className={`space-y-4 ${tenantActiveTab === 'maintenance' ? '' : 'hidden'}`}>
                     
                     {/* Submit repair form */}
                     <form onSubmit={handleTenantRaiseComplaint} className="p-4 rounded-xl bg-[#121217] border border-white/5 space-y-3">
@@ -2257,6 +2406,12 @@ export default function App() {
                 </div>
 
               </div>
+            </div>
+          )}
+
+          {activeView === 'tenant' && tenantActiveTab === 'notifications' && (
+            <div className="px-4 sm:px-6 lg:px-8 pb-6">
+              <NotificationsPage />
             </div>
           )}
 
