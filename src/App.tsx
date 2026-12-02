@@ -184,8 +184,8 @@ export default function App() {
   const [ussdCallback, setUssdCallback] = useState<(record: FinancialRecord | null) => void>(() => {});
 
   // App UI state
-  const [landlordActiveTab, setLandlordActiveTab] = useState<'registration' | 'payments' | 'receipts' | 'maintenance' | 'notifications' | 'billing'>('registration');
-  const [tenantActiveTab, setTenantActiveTab] = useState<'payments' | 'registration' | 'receipts' | 'maintenance' | 'notifications'>('payments');
+  const [landlordActiveTab, setLandlordActiveTab] = useState<'home' | 'payments' | 'receipts' | 'notifications' | 'maintenance' | 'feedback' | 'billing'>('home');
+  const [tenantActiveTab, setTenantActiveTab] = useState<'home' | 'payments' | 'receipts' | 'notifications' | 'maintenance' | 'feedback'>('home');
 
   // Push notifications permission state
   const [notificationPermission, setNotificationPermission] = useState<'prompt' | 'granted' | 'denied'>('prompt');
@@ -1100,20 +1100,22 @@ export default function App() {
 
   const dashboardNavigation = currentUser?.role === 'landlord'
     ? [
-        { key: 'registration', label: 'Registration', active: landlordActiveTab === 'registration', select: () => setLandlordActiveTab('registration') },
+       { key: 'home', label: 'Home', active: landlordActiveTab === 'home', select: () => setLandlordActiveTab('home') },
         { key: 'payments', label: 'Payments', active: landlordActiveTab === 'payments', select: () => setLandlordActiveTab('payments') },
         { key: 'receipts', label: 'Receipts', active: landlordActiveTab === 'receipts', select: () => setLandlordActiveTab('receipts') },
         { key: 'notifications', label: 'Notifications', active: landlordActiveTab === 'notifications', select: () => setLandlordActiveTab('notifications') },
         { key: 'maintenance', label: 'Maintenance', active: landlordActiveTab === 'maintenance', select: () => setLandlordActiveTab('maintenance') },
-        { key: 'billing', label: 'Subscription & billing', active: landlordActiveTab === 'billing', select: () => setLandlordActiveTab('billing') },
-      ]
+       { key: 'feedback', label: 'Feedback', active: landlordActiveTab === 'feedback', select: () => setLandlordActiveTab('feedback') },
+       { key: 'billing', label: 'Subscription & billing', active: landlordActiveTab === 'billing', select: () => setLandlordActiveTab('billing') },
+     ]
     : [
-        { key: 'payments', label: 'Payments', active: tenantActiveTab === 'payments', select: () => setTenantActiveTab('payments') },
-        { key: 'registration', label: 'Registration', active: tenantActiveTab === 'registration', select: () => setTenantActiveTab('registration') },
-        { key: 'receipts', label: 'Receipts', active: tenantActiveTab === 'receipts', select: () => setTenantActiveTab('receipts') },
-        { key: 'notifications', label: 'Notifications', active: tenantActiveTab === 'notifications', select: () => setTenantActiveTab('notifications') },
-        { key: 'maintenance', label: 'Maintenance', active: tenantActiveTab === 'maintenance', select: () => setTenantActiveTab('maintenance') },
-      ];
+       { key: 'home', label: 'Home', active: tenantActiveTab === 'home', select: () => setTenantActiveTab('home') },
+       { key: 'payments', label: 'Payments', active: tenantActiveTab === 'payments', select: () => setTenantActiveTab('payments') },
+       { key: 'receipts', label: 'Receipts', active: tenantActiveTab === 'receipts', select: () => setTenantActiveTab('receipts') },
+       { key: 'notifications', label: 'Notifications', active: tenantActiveTab === 'notifications', select: () => setTenantActiveTab('notifications') },
+       { key: 'maintenance', label: 'Maintenance', active: tenantActiveTab === 'maintenance', select: () => setTenantActiveTab('maintenance') },
+       { key: 'feedback', label: 'Feedback', active: tenantActiveTab === 'feedback', select: () => setTenantActiveTab('feedback') },
+     ];
 
   // Show a minimal splash while the stored token (if any) is verified
   if (isLoadingSession) {
@@ -1549,14 +1551,11 @@ export default function App() {
                  </button>
                ))}
              </nav>
-             <div className="mb-6">
-               <FeedbackSection />
-             </div>
            </>
           )}
 
           {activeView === 'landlord' && (
-            <div className="space-y-6 flex flex-col justify-between h-full min-h-[500px] px-4 sm:px-6 lg:px-8 pt-4 sm:pt-5 pb-6">
+            <div className="space-y-6 px-4 sm:px-6 lg:px-8 pt-4 sm:pt-5 pb-6">
               <div className="space-y-6">
                 
                 {/* Header specifically aligned for Landlord */}
@@ -1577,7 +1576,7 @@ export default function App() {
                 </div>
 
                 {/* Landlord Specific Key Statistics Metrics */}
-                <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+                {landlordActiveTab === 'home' && <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
                   <div className="p-3 bg-neutral-900/60 border border-white/5 rounded-xl">
                     <span className="text-[9px] text-neutral-500 uppercase tracking-wider block font-bold">Your Share Code</span>
                     <span className="text-sm font-extrabold text-indigo-300 font-mono tracking-wider">{currentLevelLandlordCode}</span>
@@ -1594,7 +1593,7 @@ export default function App() {
                     <span className="text-[9px] text-neutral-500 uppercase tracking-wider block font-bold">Complaints Desk Status</span>
                     <span className="text-sm font-extrabold text-amber-400">{landlordRepairTickets.filter(c => c.status !== 'Settled').length} Unsettled</span>
                   </div>
-                </div>
+                </div>}
 
                 {/* Payment Settings — landlord connects their personal Paystack secret key */}
                 <div className={`${landlordActiveTab === 'payments' ? '' : 'hidden'} p-4 rounded-xl bg-gradient-to-br from-[#14141C] to-[#121217] border border-indigo-500/20 space-y-3`}>
@@ -1811,7 +1810,7 @@ export default function App() {
                 <div className="grid grid-cols-1 xl:grid-cols-2 gap-5">
                   
                   {/* Left Column: Properties Management Desk */}
-                  <div className={`space-y-4 ${landlordActiveTab === 'registration' ? '' : 'hidden'}`}>
+                  <div className={`space-y-4 ${landlordActiveTab === 'home' ? '' : 'hidden'}`}>
                     
                     {/* Register room unit form */}
                     <form onSubmit={handleLandlordCreateProperty} className="p-4 rounded-xl bg-[#121217] border border-white/5 space-y-3">
@@ -2055,18 +2054,14 @@ export default function App() {
 
                 </div>
 
+                {landlordActiveTab === 'notifications' && <NotificationsPage />}
+                {landlordActiveTab === 'feedback' && <FeedbackSection />}
               </div>
             </div>
           )}
 
-          {activeView === 'landlord' && landlordActiveTab === 'notifications' && (
-            <div className="px-4 sm:px-6 lg:px-8 pb-6">
-              <NotificationsPage />
-            </div>
-          )}
-
           {activeView === 'tenant' && (
-            <div className="space-y-6 flex flex-col justify-between h-full min-h-[500px] px-4 sm:px-6 lg:px-8 pt-4 sm:pt-5 pb-6">
+            <div className="space-y-6 px-4 sm:px-6 lg:px-8 pt-4 sm:pt-5 pb-6">
               <div className="space-y-6">
                 
                 {/* Header specifically aligned for Tenant */}
@@ -2087,7 +2082,7 @@ export default function App() {
                 </div>
 
                 {/* Tenant Specific Connected Room Metrics */}
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+                {tenantActiveTab === 'home' && <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
                   <div className="p-3 bg-neutral-900/60 border border-white/5 rounded-xl">
                     <span className="text-[9px] text-neutral-500 uppercase tracking-wider block font-bold font-mono">Connected Unit</span>
                     <span className="text-xs font-extrabold text-white truncate block mt-0.5">{tenantRentedProperty ? tenantRentedProperty.name : 'Not associated to unit'}</span>
@@ -2102,13 +2097,13 @@ export default function App() {
                       tenantRentedProperty?.status === 'Paid' ? 'bg-emerald-500/15 text-emerald-400' : 'bg-red-500/15 text-red-400 animate-pulse'
                     }`}>{tenantRentedProperty ? tenantRentedProperty.status : 'None'}</span>
                   </div>
-                </div>
+                </div>}
 
-                {tenantActiveTab === 'registration' && (
+                {tenantActiveTab === 'home' && (
                   <section className="space-y-4 rounded-xl border border-white/5 bg-[#121217] p-4">
                     <div className="border-b border-white/5 pb-3">
-                      <h3 className="text-sm font-black text-white">Registration details</h3>
-                      <p className="mt-1 text-xs text-neutral-500">Your account and linked rental registration.</p>
+                      <h3 className="text-sm font-black text-white">Your home</h3>
+                      <p className="mt-1 text-xs text-neutral-500">Your account and linked rental details.</p>
                     </div>
                     <dl className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                       <div className="rounded-lg border border-white/5 bg-[#111116] p-3">
@@ -2405,13 +2400,9 @@ export default function App() {
 
                 </div>
 
+                {tenantActiveTab === 'notifications' && <NotificationsPage />}
+                {tenantActiveTab === 'feedback' && <FeedbackSection />}
               </div>
-            </div>
-          )}
-
-          {activeView === 'tenant' && tenantActiveTab === 'notifications' && (
-            <div className="px-4 sm:px-6 lg:px-8 pb-6">
-              <NotificationsPage />
             </div>
           )}
 
